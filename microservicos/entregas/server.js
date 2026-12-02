@@ -106,6 +106,36 @@ app.get("/entregas/:id", async (req, res) => {
     }
 });
 
+app.put("/entregas/:id/status", async (req, res) => {
+    const { id } = req.params;
+    const { status } = req.body || {};
+
+    if (!mongoose.isObjectIdOrHexString(id)) {
+        return res.status(400).json({ erro: "ID da entrega invalido" });
+    }
+
+    if (!STATUS.includes(status)) {
+        return res.status(400).json({ erro: "Status invalido", status_validos: STATUS });
+    }
+
+    try {
+        const entrega = await Entrega.findByIdAndUpdate(
+            id,
+            { status },
+            { returnDocument: "after", runValidators: true }
+        );
+
+        if (!entrega) {
+            return res.status(404).json({ erro: "Entrega nao encontrada" });
+        }
+
+        res.json(entrega);
+    } catch (erro) {
+        console.error(erro);
+        res.status(500).json({ erro: "Erro ao atualizar status da entrega" });
+    }
+});
+
 async function iniciar() {
     await connectDB();
 
