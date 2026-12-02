@@ -12,7 +12,6 @@ const app = express();
 const PRODUTOS_URL =
     process.env.PRODUTOS_URL || "http://localhost:3001";
 
-    connectDB();
 const CLIENTES_URL =
     process.env.CLIENTES_URL || "http://localhost:3003";
 
@@ -21,6 +20,7 @@ app.use(express.json());
 
 const pedidoSchema = new mongoose.Schema({
     produto_id: Number,
+    cliente_id: Number,
     nome_produto: String,
     preco_unitario: Number,
     quantidade: Number,
@@ -33,8 +33,6 @@ const Pedido = mongoose.model(
 app.get("/pedidos", async (req, res) => {
     try {
         const resultado = await Pedido.find().sort({ _id: 1 });
-        res.json(resultado);
-
         res.json(resultado);
     } catch (erro) {
         console.error(erro);
@@ -72,28 +70,16 @@ app.post("/pedidos", async (req, res) => {
         const produto = resposta.data;
         const total = produto.preco * quantidade;
 
-        const resultado = await db.query(
-            `INSERT INTO pedidos (
-                produto_id,
-                cliente_id,
-                nome_produto,
-                preco_unitario,
-                quantidade,
-                total
-            )
-            VALUES ($1, $2, $3, $4, $5, $6)
-            RETURNING *`,
-            [
-                produto.id,
-                clienteId,
-                produto.nome,
-                produto.preco,
-                quantidade,
-                total
-            ]
-        );
+        const pedido = await Pedido.create({
+            produto_id: produto.id,
+            cliente_id: clienteId,
+            nome_produto: produto.nome,
+            preco_unitario: produto.preco,
+            quantidade,
+            total
+        });
 
-        res.status(201).json(resultado.rows[0]);
+        res.status(201).json(pedido);
 
     } catch (erro) {
         if (
@@ -149,6 +135,12 @@ app.post("/pedidos", async (req, res) => {
 });
 app.get("/pedidos/:id", async (req, res) => {
     try {
+        if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+            return res.status(400).json({
+                erro: "ID do pedido invalido"
+            });
+        }
+
         const pedido = await Pedido.findById(
             req.params.id
         );
@@ -168,6 +160,7 @@ app.get("/pedidos/:id", async (req, res) => {
 });
 async function iniciar() {
     try {
+        await connectDB();
 
         app.listen(3002, () => {
             console.log("Pedidos rodando na porta 3002");
