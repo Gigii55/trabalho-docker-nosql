@@ -54,7 +54,9 @@ services:
       PRODUTOS_URL: http://produtos:3001
       PEDIDOS_URL: http://pedidos:3002
       CLIENTES_URL: http://clientes:3003
+      ENTREGAS_URL: http://entregas:3004
     depends_on:
+      - entregas
       - produtos
       - pedidos
       - clientes
