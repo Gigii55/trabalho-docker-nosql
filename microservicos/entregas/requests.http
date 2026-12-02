@@ -1,0 +1,78 @@
+@gateway = http://localhost:3000
+@pedidoInexistente = 000000000000000000000000
+
+### Criar produto
+# @name produto
+POST {{gateway}}/produtos
+Content-Type: application/json
+
+{
+  "nome": "Teclado",
+  "preco": 150
+}
+
+### Criar cliente (use um e-mail novo ao repetir o roteiro)
+# @name cliente
+POST {{gateway}}/clientes
+Content-Type: application/json
+
+{
+  "nome": "Maria",
+  "sobrenome": "Silva",
+  "email": "maria.entregas@example.com"
+}
+
+### Criar pedido
+# @name pedido
+POST {{gateway}}/pedidos
+Content-Type: application/json
+
+{
+  "produtoId": {{produto.response.body.$.id}},
+  "clienteId": {{cliente.response.body.$.id}},
+  "quantidade": 2
+}
+
+### Cadastrar entrega (201, PREPARANDO e codigo_rastreio preenchido)
+# @name entrega
+POST {{gateway}}/entregas
+Content-Type: application/json
+
+{
+  "pedido_id": "{{pedido.response.body.$._id}}",
+  "endereco": "Rua das Flores, 100"
+}
+
+### Rejeitar pedido inexistente (404)
+POST {{gateway}}/entregas
+Content-Type: application/json
+
+{
+  "pedido_id": "{{pedidoInexistente}}",
+  "endereco": "Rua das Flores, 100"
+}
+
+### Listar entregas (200)
+GET {{gateway}}/entregas
+
+### Consultar pelo ID da entrega (200)
+GET {{gateway}}/entregas/{{entrega.response.body.$._id}}
+
+### Consultar pelo ID do pedido (200)
+GET {{gateway}}/entregas/pedido/{{pedido.response.body.$._id}}
+
+### Atualizar status (200)
+PUT {{gateway}}/entregas/{{entrega.response.body.$._id}}/status
+Content-Type: application/json
+
+{
+  "status": "EM_TRANSITO"
+}
+
+### Rejeitar status invalido (400)
+PUT {{gateway}}/entregas/{{entrega.response.body.$._id}}/status
+Content-Type: application/json
+
+{
+  "status": "INDEFINIDO"
+}
