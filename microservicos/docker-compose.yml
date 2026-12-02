@@ -16,9 +16,9 @@ services:
     environment:
       PRODUTOS_URL: http://produtos:3001
       CLIENTES_URL: http://clientes:3003
-      DATABASE_URL: ${MONGO_URL}
+      DATABASE_URL: ${MONGO_URL:-mongodb://mongo:27017/pedidos_db}
     depends_on:
-      postgres:
+      mongo:
         condition: service_healthy
       produtos:
         condition: service_started
@@ -34,6 +34,17 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  entregas:
+    build: ./entregas
+    environment:
+      DATABASE_URL: mongodb://mongo:27017/entregas_db
+      PEDIDOS_URL: http://pedidos:3002
+    depends_on:
+      mongo:
+        condition: service_healthy
+      pedidos:
+        condition: service_started
 
   gateway:
     build: ./gateway
@@ -65,5 +76,16 @@ services:
       timeout: 5s
       retries: 5
 
+  mongo:
+    image: mongo:8
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand({ ping: 1 }).ok ? 0 : 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   postgres_data:
+  mongo_data:
